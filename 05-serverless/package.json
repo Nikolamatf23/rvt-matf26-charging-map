@@ -10,7 +10,11 @@
     "remove": "serverless remove --stage local"
   },
   "devDependencies": {
+    "@types/serverless": "^3.12.28",
     "serverless": "3.40.0",
     "serverless-localstack": "1.4.0"
+  },
+  "dependencies": {
+    "types-registry": "^0.1.795"
   }
 }
