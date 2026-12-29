@@ -35,15 +35,27 @@ provider:
           Action:
             - dynamodb:BatchWriteItem
             - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:GetItem
           Resource:
             - !GetAtt ChargersTable.Arn
             - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
 
+        - Effect: Allow
+          Action:
+            - s3:PutObject
+          Resource:
+            - !Join ["", [!GetAtt WebBucket.Arn, "/towns.json"]]
+            - !Join ["", [!GetAtt WebBucket.Arn, "/chargers.json"]]
+
 # Only the Python code goes into the Lambdas' zip.
+# dodao sam da u zip pakuje i pajton biblioteke bez kojih lambda town ne bi radila
 package:
   patterns:
     - "!**"
     - "functions/**"
+    - "geopy/**"
+    - "geographiclib/**"
 
 plugins:
   - serverless-localstack
@@ -67,11 +79,26 @@ functions:
     events:
       - schedule: rate(5 minutes)
 
+  sync_towns:
+    handler: functions/sync_towns.handler
+    timeout: 30
+    environment:
+      # naziv S3 bucket-a u koji upisujemo towns.json
+      WEB_BUCKET: !Ref WebBucket
+    events:
+      - schedule: rate(30 minutes)
+
   get_chargers:
     handler: functions.get_chargers.handler
     events:
       - httpApi:
           path: /chargers
+          method: GET
+  get_charger_details:
+    handler: functions.get_charger_details.handler
+    events:
+      - httpApi:
+          path: /charger-details
           method: GET
 
 

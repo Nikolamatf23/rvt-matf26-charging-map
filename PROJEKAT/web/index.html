@@ -11,19 +11,65 @@
     <header>
       <h1>EV punjači u Srbiji</h1>
       <form id="search">
-        <input id="town" type="text" placeholder="Grad, npr. Beograd" value="Beograd" />
-        <button>Pretraži</button>
+        <div id="search-container">
+            <input id="town" type="text" placeholder="Pretražite grad..." autocomplete="off" />
+            <div id="town-suggestions" hidden></div>
+        </div>
+        <button type="submit">Pretraži</button>
       </form>
+      <label id = "verified-filter">
+          <input type = "checkbox" id = "verified-only" />
+          Verifikovani
+      </label>
       <p id="status"></p>
     </header>
 
-    <main id="map"></main>
+    <main id="content">
+
+      <div id="map"></div>
+      <!-- inicijalno je sakriven dok ne promenimo posle u app.js -->
+      <aside id="sidebar" hidden>
+
+        <div id="sidebar-header">
+          <h3>Punjači u blizini</h3>
+          <button id="close-sidebar" type="button" aria-label="Zatvori">✕</button>
+        </div>
+
+        <label for="radius">Poluprečnik pretrage</label>
+
+        <select id="radius">
+          <option value="">Izaberite poluprečnik</option>
+          <option value="10000">10 km</option>
+          <option value="20000">20 km</option>
+          <option value="30000">30 km</option>
+          <option value="50000">50 km</option>
+        </select>
+
+        <p id="nearby-status"></p>
+
+        <div id="charger-list"></div>
+
+      </aside>
+
+    </main>
+
+    <dialog id="details-dialog" aria-labelledby="details-title">
+      <div id="details-header">
+        <h3 id="details-title">Detalji punjača</h3>
+        <button id="close-details" type="button" aria-label="Zatvori">✕</button>
+      </div>
+
+      <div id="details-content"></div>
+    </dialog>
 
     <footer>
       Podaci: <a href="https://openchargemap.org" target="_blank" rel="noopener">Open Charge Map</a>
     </footer>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="app.js"></script>
+    <!-- Učitavamo biblioteku za grupisanje markera -->
+     <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@2.0.0/dist/leaflet.markercluster-global.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@2.0.0/dist/MarkerCluster.Default.css" />
+    <script src="app.js?v=2"></script>
   </body>
 </html>

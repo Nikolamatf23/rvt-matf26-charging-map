@@ -16,6 +16,8 @@ for (const file of await readdir("web")) {
       Key: file,
       Body: await readFile(`web/${file}`),
       ContentType: CONTENT_TYPES[extension] ?? "application/octet-stream",
+      CacheControl: "no-store",
+
     }),
   );
 

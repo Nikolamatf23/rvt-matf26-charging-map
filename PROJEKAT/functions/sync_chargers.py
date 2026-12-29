@@ -14,11 +14,13 @@ def fetch_chargers():
     """Preuzimamo punjace iz Srbije sa Open Charge Map API-ja."""
 
     # Parametri koje saljemo API-ju
+    # zbog toga sto sada zelim da imam mogucnost da povucem vise informacija 
+    # o jednom punjacu sada compact stavljam na false
     params = {
         "key": os.environ["OCM_API_KEY"],
         "countrycode": "RS",
-        "maxresults": 200,
-        "compact": "true",
+        "maxresults": 200000,
+        "compact": "false",
         "verbose": "false"
     }
 
@@ -35,11 +37,30 @@ def fetch_chargers():
     with urllib.request.urlopen(request, timeout=20) as response:
         return json.load(response, parse_float=Decimal)
 
+def get_connections(charger):
+    connections = []
+    charger_connections = charger.get("Connections") or []
+
+    for connection in charger_connections:
+        connection_type = connection.get("ConnectionType") or {}
+
+        item = {
+            "type": connection_type.get("Title"),
+            "powerKW": connection.get("PowerKW"),
+            "quantity": connection.get("Quantity")
+        }
+
+        connections.append(item)
+
+    return connections
 
 def to_item(charger):
     """Od jednog punjaca pravimo jedan zapis za DynamoDB."""
 
     address = charger.get("AddressInfo") or {}
+    #izvukao dodatne informacija
+    operator = charger.get("OperatorInfo") or {}
+    status = charger.get("StatusType") or {}
 
     # Normalizujemo naziv grada zbog pretrage
     town = town_from_address(address)
@@ -54,7 +75,11 @@ def to_item(charger):
         "latitude": address.get("Latitude"),
         "longitude": address.get("Longitude"),
         "numberOfPoints": charger.get("NumberOfPoints"),
-        "isRecentlyVerified": charger.get("IsRecentlyVerified", False)
+        "isRecentlyVerified": charger.get("IsRecentlyVerified", False),
+        "usageCost": charger.get("UsageCost"), #cena naplate
+        "operator": operator.get("Title"), #naziv operatora
+        "status": status.get("Title"), #status ponjaca
+        "connections": get_connections(charger) # lista prikljucaka sa njihovim osobinama
     }
 
     # DynamoDB ne dozvoljava prazan string kao kljuc indeksa
