@@ -12,7 +12,11 @@ table = dynamodb.Table(os.environ["TABLE_NAME"])
 reports_table = dynamodb.Table(os.environ["REPORTS_TABLE"])
 
 
-# Samo submit_report traži red. Ista instanca Lambde može ponovo da ga koristi.
+# svako ko importuje db.py bi pristupio sqs-u tj pokusao i onda ako nema 
+# odgovarajuce IAM dozvole puklo bi mu
+# ovako to resavamo 
+# pravimo funkciju koju moramo ekplicitno pozvati da bismo imali pristup sqs-u
+# kesiramo sta funkcija vraca da kad opet pozovemo ne moramo da cekamo zbog mreznog zahteva
 @cache
 def get_reports_queue():
     sqs = boto3.resource("sqs")

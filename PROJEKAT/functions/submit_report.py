@@ -70,7 +70,7 @@ def handler(event, context):
     }
 
     try:
-        #saljemo report u queue na obradu
+        #saljemo report u sqs na obradu
         reports_queue = get_reports_queue()
         reports_queue.send_message(
             MessageBody=json.dumps(report, ensure_ascii=False)

@@ -50,7 +50,7 @@ def handler(event, context):
             print(f"Upisana prijava {report_id}")
 
             #clientError - tabela ne postoji, lambda nema odgovarajuce IAM dozvole
-    #              uslov koji smo postavili za upis nije ispunjen
+            # uslov koji smo postavili za upis nije ispunjen
         except ClientError as error:
 
             if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
