@@ -38,7 +38,8 @@ services:
     ports:
       - "4566:4566"
     environment:
-      SERVICES: cloudformation,lambda,s3,iam,logs,sts,secretsmanager,apigateway,dynamodb,events
+    # dodali smo sqs u servise
+      SERVICES: cloudformation,lambda,s3,iam,logs,sts,secretsmanager,apigateway,dynamodb,events,sqs
       LOG_LEVEL: INFO
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_ministack/health')"]

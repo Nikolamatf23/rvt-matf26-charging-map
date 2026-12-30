@@ -60,6 +60,52 @@
       </div>
 
       <div id="details-content"></div>
+
+      <!-- sekcija za prikaz poslednjih prijava korisnika -->
+<section id="reports-section" hidden>
+
+    <h3>Poslednje prijave korisnika</h3>
+
+    <!-- ovde JavaScript dodaje poslednje tri prijave -->
+    <div id="reports-list"></div>
+
+    <!-- forma za prijavljivanje stanja punjaca -->
+    <form id="report-form">
+
+        <h3>Prijavi stanje punjaca</h3>
+
+        <!-- izbor tipa prijave -->
+        <label for="report-type">Stanje punjača</label>
+
+        <select id="report-type" required>
+            <option value="">Izaberite stanje</option>
+            <option value="working">Ispravan</option>
+            <option value="broken">Neispravan</option>
+            <option value="occupied">Zauzet</option>
+        </select>
+
+        <!-- dodatni opis prijave -->
+        <label for="report-description">Opis (opciono)</label>
+
+        <textarea
+            id="report-description"
+            placeholder="Unesite dodatne informacije..."
+            maxlength="500"
+            rows="3"
+        ></textarea>
+
+        <!-- dugme za slanje prijave -->
+        <button id="submit-report" type="submit">
+            Posalji prijavu
+        </button>
+
+        <!-- poruka o uspesnom ili neuspesnom slanju -->
+        <p id="report-status" role="status"></p>
+
+    </form>
+
+</section>
+
     </dialog>
 
     <footer>

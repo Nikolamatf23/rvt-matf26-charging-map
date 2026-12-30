@@ -13,6 +13,7 @@ provider:
   # TODO: environment variables every Lambda gets, for example the table name:
   environment:
     TABLE_NAME: chargers-${sls:stage}
+    REPORTS_TABLE: !Ref ReportsTable
 
   # TODO: CORS, so the page in the S3 bucket may read the API's answers (see lesson 07):
   #   httpApi:
@@ -23,6 +24,9 @@ provider:
         - http://ev-chargers-web-${sls:stage}.s3-website.localhost:4566
       allowedMethods:
         - GET
+        - POST
+      allowedHeaders:
+        - Content-Type
 
   # What the Lambdas may do with the table (IAM): only the operations the code uses, only on our table.
   # A Query on a GSI needs the index's own ARN too, hence the second Resource.
@@ -47,6 +51,23 @@ provider:
           Resource:
             - !Join ["", [!GetAtt WebBucket.Arn, "/towns.json"]]
             - !Join ["", [!GetAtt WebBucket.Arn, "/chargers.json"]]
+        
+        # dozvole za novu tabelu
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:Query
+            - dynamodb:Scan
+            - dynamodb:BatchWriteItem
+          Resource:
+            - !GetAtt ReportsTable.Arn
+        # dozvole za sqs
+        - Effect: Allow
+          Action: 
+            - sqs:GetQueueUrl
+            - sqs:SendMessage
+          Resource:
+            - !GetAtt ReportsQueue.Arn
 
 # Only the Python code goes into the Lambdas' zip.
 # dodao sam da u zip pakuje i pajton biblioteke bez kojih lambda town ne bi radila
@@ -94,6 +115,7 @@ functions:
       - httpApi:
           path: /chargers
           method: GET
+  # lambda za vise deetalja
   get_charger_details:
     handler: functions.get_charger_details.handler
     events:
@@ -101,6 +123,34 @@ functions:
           path: /charger-details
           method: GET
 
+  #lambda primanja prijava
+  submit_report:
+    handler: functions.submit_report.handler
+    timeout: 10
+    environment:
+      REPORTS_QUEUE_NAME: !GetAtt ReportsQueue.QueueName
+    events:
+      - httpApi:
+          path: /reports
+          method: POST
+
+  # lambda za obradu poruka iz sqs
+  process_reports:
+    handler: functions.process_reports.handler
+    timeout: 30
+    events:
+      - sqs:
+          arn: !GetAtt ReportsQueue.Arn
+          # maksimalan broj poruka koju lambda moze da dobije
+          # prilikom jednog poziva
+          batchSize: 1
+
+  #lambda za brisanje starih report-ova
+  cleanup_reports:
+    handler: functions.cleanup_reports.handler
+    timeout: 60
+    events:
+      - schedule: rate(1 hour)
 
 # TODO: the AWS resources, as CloudFormation.
 #   - the DynamoDB table for the chargers, with a GSI for searching by town
@@ -132,6 +182,36 @@ resources:
               ProjectionType: ALL
 
         BillingMode: PAY_PER_REQUEST
+    # nova tabela za report-ove punjaca
+    ReportsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        #zavisnosti od stage-a u kom smo ce tabela dobiti ime
+        # npr reports-local
+        TableName: reports-${sls:stage}
+
+        AttributeDefinitions:
+          - AttributeName: chargerId
+            AttributeType: S
+          - AttributeName: reportKey
+            AttributeType: S
+        
+        #slozeni primarni kljuc
+        KeySchema:
+            # partition key
+          - AttributeName: chargerId
+            KeyType: HASH
+            # sort key
+          - AttributeName: reportKey
+            KeyType: RANGE
+
+        BillingMode: PAY_PER_REQUEST
+    
+    ReportsQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: reports-queue-${sls:stage}
+        VisibilityTimeout: 180
 
     #dodajemo deo za web backet i njegov policy
     WebBucket:

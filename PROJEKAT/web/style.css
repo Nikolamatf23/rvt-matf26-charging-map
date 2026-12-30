@@ -390,3 +390,175 @@ footer {
     margin-bottom: 10px;
     line-height: 1.6;
 }
+
+/* -------------------- PRIJAVE PUNJACA -------------------- */
+
+/* Cela sekcija za prijave */
+#reports-section {
+    padding: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+#reports-section h3 {
+    margin: 0 0 15px;
+    font-size: 17px;
+    color: #1f6f50;
+}
+
+/* Lista poslednjih prijava */
+#reports-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+/* Kartica jedne prijave */
+.report-card {
+    padding: 12px;
+    border-radius: 8px;
+    border-left: 4px solid;
+    overflow-wrap: anywhere;
+}
+
+/* Ispravan punjac */
+.report-card.working {
+    background-color: #f0fdf4;
+    border-left-color: #16a34a;
+}
+
+/* Neispravan punjac */
+.report-card.broken {
+    background-color: #fef2f2;
+    border-left-color: #dc3545;
+}
+
+/* Zauzet punjac */
+.report-card.occupied {
+    background-color: #fffbeb;
+    border-left-color: #f59e0b;
+}
+
+/* Tip prijave i vreme prijavljivanja */
+.report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Naziv stanja punjaca */
+.report-type {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Vreme prijavljivanja */
+.report-time {
+    font-size: 12px;
+    color: #666;
+}
+
+/* Opis prijave */
+.report-description {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: #333;
+}
+
+/* Poruka kada nema prijava */
+.no-reports {
+    font-size: 14px;
+    color: #666;
+    margin: 0;
+}
+
+/* -------------------- FORMA ZA PRIJAVU -------------------- */
+
+#report-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+#report-form h3 {
+    margin-bottom: 5px;
+}
+
+#report-form label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+}
+
+/* Padajuca lista i polje za opis */
+#report-type,
+#report-description {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: white;
+}
+
+/* Izgled polja kada korisnik klikne na njega */
+#report-type:focus,
+#report-description:focus {
+    outline: 2px solid #1f6f50;
+    outline-offset: 2px;
+}
+
+#report-type {
+    cursor: pointer;
+}
+
+#report-description {
+    resize: vertical;
+    min-height: 80px;
+}
+
+/* Dugme za slanje prijave */
+#submit-report {
+    width: 100%;
+    padding: 12px;
+    margin-top: 5px;
+    background-color: #1f6f50;
+    color: white;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Prelazak misem preko dugmeta */
+#submit-report:hover {
+    background-color: #18583f;
+}
+
+/* Onemoguceno dugme dok traje slanje prijave */
+#submit-report:disabled {
+    background-color: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* Poruka o statusu slanja prijave */
+#report-status {
+    margin: 0;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Uspesno slanje */
+#report-status.success {
+    color: #15803d;
+}
+
+/* Greska prilikom slanja */
+#report-status.error {
+    color: #dc3545;
+}

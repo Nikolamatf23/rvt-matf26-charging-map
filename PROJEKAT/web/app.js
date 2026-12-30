@@ -25,6 +25,17 @@ const detailsDialog = document.querySelector("#details-dialog");
 const detailsContent = document.querySelector("#details-content");
 const closeDetailsButton = document.querySelector("#close-details");
 
+// elementi za slanje prijave
+const reportForm = document.querySelector("#report-form");
+const reportType = document.querySelector("#report-type");
+const reportDescription = document.querySelector("#report-description");
+const submitReportButton = document.querySelector("#submit-report");
+const reportStatus = document.querySelector("#report-status");
+
+// elementi za prikaz prijave
+const reportsSection = document.querySelector("#reports-section");
+const reportsList = document.querySelector("#reports-list");
+
 
 let towns = [];
 let currentChargers = [];
@@ -34,6 +45,7 @@ let selectedMarker = null; // nas marker na poziciji selectedPoint
 let searchCircle = null; // krug oko tog markera
 let chargersPromise = null;
 let fetchCooldown = 0;
+let detailsId = 0; // brojimo otvaranja detalja
 let searchId = 0; // bitno je za scenario kada kliknemo negde i cekamo da nam se to obradi zbog await
                   // onda mozemo da klikcemo dalje i u medjuvremenu moze da stigne odgovor od ranije
                   // ovim se ogradjujemo da uvek prikazujemo poslednji zahtev
@@ -106,6 +118,22 @@ const orNA = (value) => (value === undefined || value === null || value === "" ?
 // uictamo vise informacija o punjacima
 async function loadChargerDetails(chargerId) {
 
+    // svako otvaranje dobija novi broj
+    const currentDetailsId = ++detailsId;
+
+    // sakrivamo sekciju dok ne ucitamo podatke
+    reportsSection.hidden = true;
+
+    // resetujemo formu od prethodnog punjaca
+    reportForm.reset();
+
+    // brisemo prethodnu poruku o slanju prijave
+    reportStatus.textContent = "";
+    reportStatus.className = "";
+
+    // omogucavamo dugme za slanje
+    submitReportButton.disabled = false;
+
     const content = document.createElement("div");
 
     content.textContent = "Učitavanje detalja...";
@@ -127,6 +155,11 @@ async function loadChargerDetails(chargerId) {
 
         const charger = await response.json();
 
+        // preskacemo odgovor ako smo zatvorili ili promenili detalje
+        if (currentDetailsId !== detailsId || !detailsDialog.open) {
+            return;
+        }
+
         if (!response.ok) {
             throw new Error(
                 charger.error || "Greška prilikom učitavanja detalja."
@@ -135,7 +168,25 @@ async function loadChargerDetails(chargerId) {
 
         showChargerDetails(charger, content);
 
+        // prikazujemo poslednje prijave
+        showReports(charger.recentReports || []);
+
+        // prikazujemo sekciju za prijavljivanje kvara i slicno
+        reportsSection.hidden = false;
+
+        // povezujemo formu sa trenutnim punjacem
+        reportForm.onsubmit = function(event) {
+
+            event.preventDefault();
+
+            submitReport(chargerId);
+        };
+
     } catch (error) {
+
+        if (currentDetailsId !== detailsId || !detailsDialog.open) {
+            return;
+        }
 
         content.textContent = `Greška: ${error.message}`;
 
@@ -227,6 +278,161 @@ function showChargerDetails(charger, content) {
     }
 }
 
+// funkcija za prikaz prijava
+function showReports(reports) {
+
+    // brisemo prethodno prikazane prijave
+    reportsList.replaceChildren();
+
+    // Ako punjac nema prijava
+    if (reports.length === 0) {
+
+        const message = document.createElement("p");
+
+        message.className = "no-reports";
+
+        message.textContent = "Nema prijava u poslednja 72 sata.";
+
+        reportsList.append(message);
+
+        return;
+    }
+
+    // prolazimo kroz prijave redom
+    for (const report of reports) {
+
+        // Pravimo karticu za jednu prijavu
+        const reportItem = document.createElement("div");
+
+        // Postavljamo odgovarajucu boju preko CSS klase
+        reportItem.className = "report-card " + report.reportType;
+
+        // Zaglavlje kartice sadrzi stanje i vreme
+        const header = document.createElement("div");
+
+        header.className = "report-header";
+
+        // Stanje punjaca
+        const type = document.createElement("span");
+
+        type.className = "report-type";
+
+        if (report.reportType === "working") {
+            type.textContent = "Ispravan";
+        }
+        else if (report.reportType === "broken") {
+            type.textContent = "Neispravan";
+        }
+        else if (report.reportType === "occupied") {
+            type.textContent = "Zauzet";
+        }
+
+        // Vreme kreiranja prijave
+        const time = document.createElement("span");
+
+        time.className = "report-time";
+
+        const date = new Date(report.createdAtMs);
+
+        // ugradjena javaScrpit metoda za formatiranje datuma i vremena prema izabranom regionu i jeziku
+        time.textContent = date.toLocaleString("sr-Latn-RS");
+
+        // Dodajemo stanje i vreme u zaglavlje
+        header.append(type, time);
+
+        // Dodajemo zaglavlje u karticu
+        reportItem.append(header);
+
+        // Ako postoji opis, prikazujemo i njega
+        if (report.description) {
+
+            const description = document.createElement("p");
+
+            description.className = "report-description";
+
+            description.textContent = report.description;
+
+            reportItem.append(description);
+        }
+
+        // Dodajemo karticu u listu prijava
+        reportsList.append(reportItem);
+    }
+}
+
+
+// funkcija za slanje prijave
+async function submitReport(chargerId) {
+
+    // pamtimo broj otvaranja bez povecavanja brojaca
+    const currentDetailsId = detailsId;
+
+    // Formiramo objekat koji saljemo backendu
+    const report = {
+        chargerId: chargerId,
+        reportType: reportType.value,
+        description: reportDescription.value.trim()
+    };
+
+    // Onemogucavamo visestruko slanje prijave
+    submitReportButton.disabled = true;
+
+    // Obavestavamo korisnika da je slanje u toku
+    reportStatus.className = "";
+    reportStatus.textContent = "Slanje prijave...";
+
+    try {
+
+        // saljemo POST zahtev API Gateway-u
+        const response = await fetch(`${API_URL}/reports`, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(report)
+        });
+
+        // Ucitavamo odgovor servera
+        const data = await response.json();
+
+        // Ako smo otvorili drugi prozor, ignorisemo odgovor
+        if (currentDetailsId !== detailsId || !detailsDialog.open) {
+            return;
+        }
+
+        // Proveravamo da li je zahtev uspesan
+        if (!response.ok) {
+            throw new Error(data.error || "Slanje prijave nije uspelo.");
+        }
+
+        // Prikazujemo poruku o uspesnom slanju
+        reportStatus.className = "success";
+
+        reportStatus.textContent = data.message;
+
+        // Praznimo formu
+        reportForm.reset();
+
+    } catch (error) {
+
+        if (currentDetailsId === detailsId && detailsDialog.open) {
+
+            reportStatus.className = "error";
+
+            reportStatus.textContent = "Greška: " + error.message;
+        }
+
+    } finally {
+
+        // Ponovo omogucavamo dugme za slanje
+        if (currentDetailsId === detailsId && detailsDialog.open) {
+            submitReportButton.disabled = false;
+        }
+    }
+}
 
 const popupFor = (charger) => {
     const popup = document.createElement("div");
